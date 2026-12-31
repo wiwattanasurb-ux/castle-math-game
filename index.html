@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ปราสาทเวทมนตร์: พิกัดเปิดไฟ &amp; ดับเพลิง</title>
+  <style>
+    :root {
+      --gold: #ffd15c;
+      --green: #4ade80;
+      --cyan: #38bdf8;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --ok: #4ade80;
+      --warn: #fb923c;
+      --err: #f87171;
+      --cell-w: 92px;
+      --cell-h: 74px;
+      --gap: 10px;
+      --theme-roof-a: #7c3aed;
+      --theme-roof-b: #2e1065;
+      --theme-glow: rgba(168, 85, 247, 0.25);
+      --theme-sky-a: #070b1f;
+      --theme-sky-b: #1e1345;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans Thai", sans-serif;
+      font-size: 18px;
+      background: radial-gradient(circle at 50% 0%, var(--theme-sky-b), var(--theme-sky-a) 70%, #040712 100%);
+      color: var(--text);
+      padding: 10px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .login-screen {
+      position: fixed; inset: 0; z-index: 300;
+      background:
+        linear-gradient(180deg, rgba(7, 11, 30, 0.78), rgba(13, 10, 26, 0.94)),
+        url('temp_a8c292_revised.jpg') center/cover no-repeat;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .login-card {
+      width: 100%; max-width: 460px;
+      background: rgba(10, 15, 38, 0.96);
+      border: 2.5px solid var(--gold); border-radius: 22px;
+      padding: 28px 24px; text-align: center;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+    .login-card h1 { margin: 6px 0; font-size: 1.75rem; color: var(--gold); }
+    .login-card p { margin: 0 0 18px; color: var(--muted); font-size: 1.02rem; }
+    .field { text-align: left; margin-bottom: 14px; }
+    .field label { display: block; font-weight: 800; color: #fde68a; margin-bottom: 6px; }
+    .field input {
+      width: 100%; padding: 13px 14px; font-size: 1.12rem; font-weight: 700;
+      border-radius: 12px; border: 2px solid rgba(255, 209, 92, 0.45);
+      background: #0e1530; color: #fff;
+    }
+    .btn-start {
+      width: 100%; padding: 15px; font-size: 1.22rem; font-weight: 900;
+      border: none; border-radius: 14px; cursor: pointer;
+      background: linear-gradient(180deg, #ffe082, #e5a920); color: #0f172a;
+    }
+    .wrap { max-width: 1440px; margin: 0 auto; display: grid; gap: 10px; }
+    .card {
+      background: rgba(12, 18, 42, 0.94); border: 1.5px solid rgba(255,209,92,0.38);
+      border-radius: 16px; padding: 12px 14px;
+    }
+    .top { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+    .top h1 { margin: 0; font-size: 1.3rem; color: var(--gold); }
+    .student-tag {
+      background: rgba(255,209,92,0.14); border: 1px solid var(--gold);
+      border-radius: 999px; padding: 5px 13px; font-weight: 700; color: #fef08a; font-size: 0.98rem;
+    }
+    button {
+      border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.22);
+      background: #1b2852; color: #fff; padding: 10px 14px; font-size: 1rem;
+      font-weight: 800; cursor: pointer; min-height: 44px;
+    }
+    button.primary { background: linear-gradient(180deg, #7dd3fc, #0284c7); color: #061224; border: none; }
+    button.gold { background: linear-gradient(180deg, #ffe082, #eab308); color: #0f172a; border: none; }
+    button.music-on { border-color: var(--ok); }
+    .stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .stage-pill {
+      border-radius: 10px; padding: 9px 6px; background: rgba(255,255,255,0.05);
+      border: 1.5px solid rgba(255,255,255,0.15); text-align: center; font-weight: 800; font-size: 0.95rem;
+    }
+    .stage-pill.current { border-color: var(--gold); background: rgba(255,209,92,0.16); }
+    .stage-pill.done { border-color: var(--ok); background: rgba(34,197,94,0.15); }
+    .stage-pill.locked { color: #94a3b8; }
+    .mission-sticky {
+      position: sticky; top: 6px; z-index: 40;
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; align-items: center;
+    }
+    .cmd-box {
+      background: rgba(8, 13, 30, 0.96);
+      border: 2px solid var(--gold); border-left: 8px solid var(--gold);
+      border-radius: 12px; padding: 11px 14px;
+    }
+    .badge { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: 0.9rem; font-weight: 800; margin-bottom: 4px; }
+    .badge.light { background: rgba(255,209,92,0.22); color: #fef08a; }
+    .badge.fire { background: rgba(251,146,60,0.28); color: #ffedd5; }
+    .cmd { font-size: 1.28rem; font-weight: 900; line-height: 1.3; }
+    .fire-controls { display: none; gap: 8px; align-items: center; }
+    .fire-controls.show { display: flex; }
+    .fire-controls input {
+      flex: 1; min-width: 140px; padding: 11px 12px; font-size: 1.15rem; font-weight: 800;
+      border-radius: 12px; border: 2px solid var(--cyan); background: #0f1b3d; color: #fff; min-height: 46px;
+    }
+    .hud { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 7px; font-size: 1rem; }
+    .status { min-height: 1.4em; margin-top: 5px; font-weight: 800; font-size: 0.98rem; }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+
+    .pan-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .pan-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .pan-btn { min-width: 48px; min-height: 46px; padding: 8px 12px; font-size: 1.1rem; background: #142248; border: 2px solid rgba(125,211,252,0.5); color: #e0f2fe; }
+    .pan-hint { font-size: 0.9rem; color: #bae6fd; font-weight: 700; }
+
+    .scene {
+      position: relative; border-radius: 16px; overflow: scroll; -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y; max-height: 68vh;
+      scrollbar-width: thick; scrollbar-color: #38bdf8 rgba(15, 23, 42, 0.9);
+      border: 2.5px solid rgba(56,189,248,0.65);
+      background: linear-gradient(180deg, var(--theme-sky-a) 0%, var(--theme-sky-b) 60%, #050814 100%);
+      padding: 24px 16px; box-shadow: inset 0 0 50px var(--theme-glow);
+    }
+    .plane-wrap { position: relative; width: fit-content; margin: 0 auto; padding: 48px 66px 40px 58px; }
+    .plane-grid { display: grid; gap: var(--gap); align-items: center; justify-items: center; position: relative; z-index: 2; }
+    .axes-layer { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+    .axis-line-y { position: absolute; width: 4px; transform: translateX(-50%); background: linear-gradient(180deg, #ffe082, var(--gold), #7dd3fc); }
+    .axis-line-y::before { content: ""; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); border-left: 8px solid transparent; border-right: 8px solid transparent; border-bottom: 13px solid #ffe082; }
+    .axis-line-x { position: absolute; height: 4px; transform: translateY(-50%); background: linear-gradient(90deg, #86efac, var(--green), #86efac); }
+    .axis-line-x::after { content: ""; position: absolute; right: -12px; top: 50%; transform: translateY(-50%); border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 13px solid #86efac; }
+    .axis-name-y, .axis-name-x { position: absolute; padding: 4px 12px; border-radius: 999px; font-size: 1.05rem; font-weight: 900; white-space: nowrap; background: #070c20; border: 2px solid currentColor; }
+    .axis-name-y { transform: translateX(-50%); color: var(--gold); }
+    .axis-name-x { transform: translateY(-50%); color: var(--green); }
+    .tick-y { position: absolute; width: 18px; height: 3px; background: var(--gold); transform: translate(-50%, -50%); }
+    .tick-x { position: absolute; width: 3px; height: 18px; background: var(--green); transform: translate(-50%, -50%); }
+    .tick-label-y { position: absolute; transform: translate(-100%, -50%); margin-left: -10px; padding: 2px 8px; border-radius: 6px; background: #070c20; font-size: 1.12rem; font-weight: 900; color: #fef08a; border: 1.5px solid var(--gold); }
+    .tick-label-x { position: absolute; transform: translate(-50%, 0%); margin-top: 10px; padding: 2px 8px; border-radius: 6px; background: #070c20; font-size: 1.12rem; font-weight: 900; color: #bbf7d0; border: 1.5px solid var(--green); }
+    .roof-cap { width: calc(var(--cell-w) + 6px); height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -6px; }
+    .roof-tri { width: 100%; height: 100%; clip-path: polygon(50% 0%, 3% 100%, 97% 100%); background: linear-gradient(180deg, var(--theme-roof-a), var(--theme-roof-b)); border-bottom: 3px solid var(--gold); }
+    .roof-cap.clock .roof-tri { background: linear-gradient(180deg, #fef08a, #d97706); }
+    .room { width: var(--cell-w); height: var(--cell-h); border-radius: 16px 16px 9px 9px; border: 2px solid rgba(226, 204, 150, 0.42); background: rgba(10, 16, 38, 0.65); position: relative; display: flex; align-items: center; justify-content: center; padding: 0; z-index: 4; }
+    .room.basement { border-style: dashed; border-color: rgba(125,211,252,0.55); }
+    .room.col-zero { border-color: var(--gold); }
+    .room.row-zero { border-color: var(--green); }
+    .room.lit { background: radial-gradient(circle, #fef9c3 15%, #f59e0b 90%); border-color: #fff3b0; box-shadow: 0 0 22px rgba(254, 240, 138, 0.7); }
+    .room.lit .bulb { filter: drop-shadow(0 0 10px #fffbeb); }
+    .bulb { font-size: 2.1rem; filter: grayscale(1) brightness(0.8); pointer-events: none; transition: filter 0.2s; }
+
+    .room.flickering { animation: roomFlicker 0.65s steps(1, end) forwards; border-color: #fef08a; }
+    .room.flickering .bulb { animation: bulbFlicker 0.65s ease-in-out forwards; }
+    @keyframes roomFlicker {
+      0%   { background: rgba(10,16,38,0.65); }
+      18%  { background: radial-gradient(circle, #fffbeb 20%, #f59e0b 90%); }
+      34%  { background: rgba(10,16,38,0.65); }
+      52%  { background: radial-gradient(circle, #fef9c3 15%, #f59e0b 90%); }
+      70%  { background: rgba(30,20,10,0.75); }
+      100% { background: radial-gradient(circle, #fef9c3 15%, #f59e0b 90%); }
+    }
+    @keyframes bulbFlicker {
+      0%, 34%, 70% { filter: grayscale(1) brightness(0.7); transform: scale(0.95); }
+      18%, 52%, 100% { filter: drop-shadow(0 0 14px #fffbeb) brightness(1.35); transform: scale(1.18); }
+    }
+
+    .room.fire {
+      background: radial-gradient(circle at 50% 62%, #fef08a 8%, #fb923c 44%, #dc2626 78%, #450a0a 100%);
+      border-color: #fde047; border-width: 3px; z-index: 16; cursor: pointer; overflow: visible;
+      animation: firePulse 0.45s ease-in-out infinite alternate;
+    }
+    @keyframes firePulse {
+      from { box-shadow: 0 0 14px rgba(251,146,60,0.75); transform: rotate(-1.5deg); }
+      to   { box-shadow: 0 0 32px rgba(254,240,138,1); transform: rotate(2deg) scale(1.03); }
+    }
+    .room.fire .fire-big {
+      display: inline-block; transform-origin: 50% 90%;
+      animation: flameDance 0.34s ease-in-out infinite alternate;
+    }
+    .room.fire .fire-big-sub.left {
+      transform-origin: 60% 95%;
+      animation: flameGustLeft 0.42s ease-in-out infinite alternate;
+    }
+    .room.fire .fire-big-sub.right {
+      transform-origin: 40% 95%;
+      animation: flameGustRight 0.38s ease-in-out infinite alternate;
+    }
+    @keyframes flameDance {
+      0%   { transform: translate(0, 0) scale(0.96, 1.04) skewX(-5deg); }
+      50%  { transform: translate(3px, -3px) scale(1.08, 1.12) skewX(8deg); }
+      100% { transform: translate(-2px, 1px) scale(1.02, 0.96) skewX(-9deg); }
+    }
+    @keyframes flameGustLeft {
+      0%   { transform: translate(0, 0) rotate(-6deg) scale(0.92); }
+      100% { transform: translate(6px, -4px) rotate(14deg) scale(1.12); }
+    }
+    @keyframes flameGustRight {
+      0%   { transform: translate(0, 0) rotate(6deg) scale(0.95); }
+      100% { transform: translate(8px, -6px) rotate(18deg) scale(1.16); }
+    }
+
+    .room.extinguishing { animation: fireFadeOut 0.65s ease-out forwards !important; pointer-events: none; }
+    @keyframes fireFadeOut { 0% { transform: scale(1.12); filter: brightness(1.5); } 100% { background: rgba(10, 16, 38, 0.72); border-color: #38bdf8; transform: scale(1); filter: brightness(1); } }
+    .fire-big { font-size: 3.35rem; line-height: 1; pointer-events: none; }
+    .fire-big-sub { position: absolute; bottom: 8px; font-size: 2.2rem; pointer-events: none; opacity: 0.92; }
+    .fire-big-sub.left { left: 2px; } .fire-big-sub.right { right: 2px; }
+    .fire-tag { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 999px; background: #0284c7; color: #fff; border: 2px solid #e0f2fe; font-size: 0.92rem; font-weight: 900; white-space: nowrap; pointer-events: none; z-index: 20; }
+
+    #fxLayer { position: fixed; inset: 0; pointer-events: none; z-index: 320; overflow: hidden; }
+    .water-drop {
+      position: fixed; font-size: 2.2rem;
+      filter: drop-shadow(0 0 10px #38bdf8);
+      transform: translate(-50%, -50%) scale(0.9);
+      transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease-out, transform 0.42s ease-out;
+    }
+    .splash-ring {
+      position: fixed; width: 24px; height: 24px; border-radius: 999px;
+      border: 4px solid #7dd3fc; box-shadow: 0 0 18px #38bdf8;
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: splashExpand 0.55s ease-out forwards;
+    }
+    @keyframes splashExpand { to { transform: translate(-50%, -50%) scale(3.4); opacity: 0; } }
+
+    .fire-popover { position: fixed; z-index: 260; display: none; flex-direction: column; gap: 10px; width: min(330px, calc(100vw - 16px)); padding: 14px; border-radius: 18px; background: rgba(7, 13, 32, 0.98); border: 2.5px solid var(--cyan); }
+    .fire-popover.show { display: flex; }
+    .fire-popover-row { display: flex; gap: 8px; align-items: center; }
+    .fire-popover input { flex: 1; padding: 11px 12px; font-size: 1.3rem; font-weight: 900; border-radius: 11px; border: 2px solid #7dd3fc; background: #0f1b3d; color: #fff; min-height: 50px; }
+    .sym-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .sym-btn { font-size: 1.45rem !important; font-weight: 900 !important; padding: 8px 0 !important; min-height: 50px !important; background: #172a57 !important; border: 2px solid #38bdf8 !important; color: #e0f2fe !important; }
+
+    .praise-backdrop { position: fixed; inset: 0; z-index: 290; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 8, 22, 0.72); }
+    .praise-backdrop.show { display: flex; }
+    .praise-card { width: 100%; max-width: 380px; text-align: center; background: rgba(11, 18, 44, 0.98); border: 2.5px solid var(--gold); border-radius: 22px; padding: 26px 20px; }
+    .praise-rank { font-size: 2.2rem; font-weight: 900; color: var(--gold); margin: 4px 0; }
+    .praise-sub { color: #e2e8f0; margin: 0 0 14px; font-size: 1.05rem; }
+    .praise-stats { display: flex; justify-content: center; gap: 12px; font-size: 0.98rem; color: #93c5fd; margin-bottom: 16px; }
+
+    #fireworksCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 340; display: none; }
+    .victory-backdrop { position: fixed; inset: 0; z-index: 350; display: none; align-items: center; justify-content: center; padding: 14px; background: radial-gradient(circle at 50% 25%, rgba(30,20,70,0.72), rgba(4,7,20,0.88)); overflow-y: auto; }
+    .victory-backdrop.show { display: flex; }
+    .victory-card { width: 100%; max-width: 640px; background: rgba(10, 16, 42, 0.96); border: 3px solid var(--gold); border-radius: 24px; padding: 22px 20px; text-align: center; }
+    .victory-title { font-size: 2rem; font-weight: 900; color: var(--gold); margin: 4px 0; }
+    .victory-meta { display: inline-block; margin: 6px 0 14px; padding: 6px 14px; border-radius: 999px; background: rgba(255,209,92,0.14); border: 1.5px solid rgba(255,209,92,0.5); font-size: 1rem; color: #fef08a; font-weight: 800; }
+    .victory-score-box { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+    .v-stat { background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.14); border-radius: 14px; padding: 10px 6px; }
+    .v-stat-label { font-size: 0.82rem; color: #cbd5e1; font-weight: 700; }
+    .v-stat-val { font-size: 1.35rem; font-weight: 900; color: #fff; margin-top: 2px; }
+    .v-table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 0.95rem; }
+    .v-table th, .v-table td { border: 1px solid rgba(255,255,255,0.16); padding: 7px 6px; text-align: center; }
+    .v-table th { background: rgba(255,209,92,0.16); color: #fef08a; font-weight: 800; }
+    .v-table tfoot td { background: rgba(56,189,248,0.16); font-weight: 900; color: #e0f2fe; }
+    .victory-hint { font-size: 0.92rem; color: #bae6fd; margin: 6px 0 14px; font-weight: 700; }
+
+    @media (max-width: 720px) {
+      :root { --cell-w: 78px; --cell-h: 66px; --gap: 8px; }
+      .mission-sticky { grid-template-columns: 1fr; gap: 8px; }
+      .victory-score-box { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="fxLayer"></div>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <div style="font-size:2.6rem;">🏰</div>
+      <h1>ปราสาทเวทมนตร์พิกัด X–Y</h1>
+      <p>กรอกชื่อ–นามสกุล และเลขที่เพื่อเริ่มภารกิจ</p>
+      <div class="field"><label>ชื่อ–นามสกุล</label><input id="loginName" type="text" placeholder="เช่น ด.ช.ธนพล ใจดี" /></div>
+      <div class="field"><label>เลขที่</label><input id="loginNo" type="number" min="1" max="60" placeholder="เช่น 12" /></div>
+      <button class="btn-start" onclick="startGame()">เข้าสู่ปราสาท</button>
+    </div>
+  </div>
+
+  <div class="praise-backdrop" id="praiseModal">
+    <div class="praise-card">
+      <div id="praiseIcon" style="font-size:2.8rem;">🌟</div>
+      <div class="praise-rank" id="praiseTitle">Perfect</div>
+      <p class="praise-sub" id="praiseSub">ยอดเยี่ยมมาก ไม่มีจุดผิดเลย</p>
+      <div class="praise-stats" id="praiseStats"></div>
+      <button class="primary" onclick="closePraiseModal()">ไปด่านถัดไป</button>
+    </div>
+  </div>
+
+  <div class="victory-backdrop" id="victoryModal">
+    <div class="victory-card">
+      <div style="font-size:3rem;">🎆🏆🎆</div>
+      <div class="victory-title">ภารกิจสำเร็จครบ 5 ด่าน!</div>
+      <div class="victory-meta" id="victoryMeta">เลขที่ - · ชื่อ -</div>
+      <div class="victory-score-box">
+        <div class="v-stat"><div class="v-stat-label">คะแนนรวม</div><div class="v-stat-val" id="vScore" style="color:var(--gold);">0</div></div>
+        <div class="v-stat"><div class="v-stat-label">ตอบถูก</div><div class="v-stat-val" id="vCorrect" style="color:var(--ok);">0</div></div>
+        <div class="v-stat"><div class="v-stat-label">ตอบผิด</div><div class="v-stat-val" id="vWrong" style="color:var(--err);">0</div></div>
+        <div class="v-stat"><div class="v-stat-label">สลับแกน</div><div class="v-stat-val" id="vSwap" style="color:var(--warn);">0</div></div>
+        <div class="v-stat"><div class="v-stat-label">เวลารวม</div><div class="v-stat-val" id="vTime" style="color:var(--cyan);">0:00</div></div>
+      </div>
+      <table class="v-table">
+        <thead><tr><th>ด่าน</th><th>ถูก</th><th>ผิด</th><th>สลับแกน</th><th>เวลา</th></tr></thead>
+        <tbody id="vTableBody"></tbody>
+        <tfoot id="vTableFoot"></tfoot>
+      </table>
+      <div class="victory-hint" id="vTimestamp"></div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button class="gold" onclick="closeVictoryModal(); resetProgress(true);">🔄 เล่นใหม่อีกครั้ง</button>
+        <button onclick="closeVictoryModal()">ปิดหน้าต่างสรุป</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fire-popover" id="firePopover">
+    <div style="font-size:0.98rem; font-weight:800; color:#bae6fd;">💧 พิมพ์พิกัดดับไฟ (x, y)</div>
+    <div class="fire-popover-row">
+      <input id="popFireInput" type="text" placeholder="(x, y)" onkeydown="if(event.key==='Enter')submitFireFrom('popFireInput')" />
+      <button class="primary" onclick="submitFireFrom('popFireInput')">ดับไฟ</button>
+      <button onclick="hideFirePopover()">✕</button>
+    </div>
+    <div class="sym-row">
+      <button type="button" class="sym-btn" onclick="insertAtCursor('popFireInput', '(')">(</button>
+      <button type="button" class="sym-btn" onclick="insertAtCursor('popFireInput', ',')">,</button>
+      <button type="button" class="sym-btn" onclick="insertAtCursor('popFireInput', '-')">-</button>
+      <button type="button" class="sym-btn" onclick="insertAtCursor('popFireInput', ')')">)</button>
+    </div>
+  </div>
+
+  <div class="wrap" id="gameApp" style="display:none;">
+    <div class="card top">
+      <h1>🏰 ปราสาทเวทมนตร์: เปิดไฟ &amp; ดับเพลิง</h1>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="student-tag" id="studentTag"></span>
+        <button id="btnBgm" class="music-on" onclick="toggleBgm()">🎼 เพลง: เปิด</button>
+        <button onclick="syncPlayerRow(true)">ส่งชีท</button>
+        <button onclick="exportCSV()">CSV</button>
+        <button onclick="resetProgress(false)">เริ่มใหม่</button>
+      </div>
+    </div>
+
+    <div class="card stages" id="stageBar"></div>
+
+    <div class="card mission-sticky">
+      <div class="cmd-box">
+        <span class="badge light" id="taskBadge">💡 เปิดไฟ</span>
+        <div class="cmd" id="commandText">กำลังเตรียมภารกิจ...</div>
+      </div>
+      <div>
+        <div class="fire-controls" id="fireControls">
+          <input id="fireInput" type="text" placeholder="(x, y)" onkeydown="if(event.key==='Enter')submitFireFrom('fireInput')" />
+          <button class="primary" id="btnFire" onclick="submitFireFrom('fireInput')">💧 เสกน้ำดับไฟ</button>
+        </div>
+        <div class="hud">
+          <span>คะแนน: <strong id="scoreVal">0</strong></span>
+          <span>ข้อ: <strong id="taskProg">1/5</strong></span>
+          <span>ถูก/ผิด/สลับ: <strong id="sumCounts">0/0/0</strong></span>
+          <span>เวลา: <strong id="timeVal">0:00</strong></span>
+          <span id="syncStatus" style="color:#94a3b8; font-size:0.88rem;">อัปเดต 1 แถว/ผู้เล่น</span>
+        </div>
+        <div class="status" id="statusText"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="pan-bar">
+        <span class="pan-hint">🧭 ปุ่มเลื่อนกระดาน:</span>
+        <div class="pan-btns">
+          <button type="button" class="pan-btn" onclick="panScene(-160, 0)">◀</button>
+          <button type="button" class="pan-btn" onclick="panScene(0, -140)">▲</button>
+          <button type="button" class="pan-btn" onclick="panScene(0, 140)">▼</button>
+          <button type="button" class="pan-btn" onclick="panScene(160, 0)">▶</button>
+          <button type="button" class="pan-btn" onclick="centerScene()">จุดกำเนิด (0, 0)</button>
+        </div>
+      </div>
+      <div class="scene" id="scene" onscroll="hideFirePopover()">
+        <div class="plane-wrap" id="planeWrap">
+          <div class="plane-grid" id="planeGrid"></div>
+          <div class="axes-layer" id="axesLayer"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyNy-UUIk2_Vg0yAV-SXSTCLQ7ZoHusF4rXTCt0Sn25tCgOcYl7IK5qnKHgSY_zZ253/exec";
+
+    const STAGE_DEFS = [
+      { name: "ด่าน 1", roofA: "#7c3aed", roofB: "#2e1065", skyA: "#070b1f", skyB: "#24154d", glow: "rgba(168,85,247,0.22)", xMin: -2, xMax: 2, yMin: 0, yMax: 3, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: true, minAxis: 1, minNegative: 1 },
+      { name: "ด่าน 2", roofA: "#0284c7", roofB: "#0f172a", skyA: "#061126", skyB: "#143563", glow: "rgba(56,189,248,0.24)", xMin: -3, xMax: 3, yMin: 0, yMax: 4, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 1, minNegative: 2 },
+      { name: "ด่าน 3", roofA: "#059669", roofB: "#062c22", skyA: "#051714", skyB: "#0f3d32", glow: "rgba(52,211,153,0.24)", xMin: -4, xMax: 4, yMin: -2, yMax: 4, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3 },
+      { name: "ด่าน 4", roofA: "#d97706", roofB: "#3b1d0a", skyA: "#140d07", skyB: "#422712", glow: "rgba(251,191,36,0.26)", xMin: -5, xMax: 5, yMin: -3, yMax: 5, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3 },
+      { name: "ด่าน 5", roofA: "#db2777", roofB: "#1e1038", skyA: "#0a071c", skyB: "#391654", glow: "rgba(244,114,182,0.28)", xMin: -6, xMax: 6, yMin: -4, yMax: 5, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3 }
+    ];
+
+    function makeEmptyStageMap() {
+      return {
+        1: { correct: 0, wrong: 0, swap: 0 },
+        2: { correct: 0, wrong: 0, swap: 0 },
+        3: { correct: 0, wrong: 0, swap: 0 },
+        4: { correct: 0, wrong: 0, swap: 0 },
+        5: { correct: 0, wrong: 0, swap: 0 }
+      };
+    }
+
+    let state = {
+      sessionId: "", startTimeTH: "", startEpoch: 0, status: "PLAYING",
+      name: "", no: "", score: 0, stageIdx: 0, unlockedStage: 0, taskIdx: 0,
+      stageLit: [], tasks: [], passedStages: [],
+      stageStats: makeEmptyStageMap(),
+      currentStageStats: { correct: 0, wrong: 0, swap: 0 },
+      questionStats: {},
+      taskStartEpoch: 0,
+      lastSyncedAt: "",
+      lastFireCueKey: ""
+    };
+    let isCasting = false, pendingStageAdvance = null, clockTimer = null;
+    let bgmTimer = null, bgmEnabled = true, audioCtx = null, beat = 0, resizeTimer = null;
+
+    function formatMs(ms) {
+      const sec = Math.max(0, Math.round(Number(ms || 0) / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+    function sumAllStagesStats() {
+      let correct = 0, wrong = 0, swap = 0;
+      for (let d = 1; d <= 5; d++) {
+        correct += state.stageStats[d].correct;
+        wrong += state.stageStats[d].wrong;
+        swap += state.stageStats[d].swap;
+      }
+      return { correct, wrong, swap };
+    }
+    function getStageTimeMs(stageNum) {
+      let sum = 0;
+      for (let q = 1; q <= 5; q++) {
+        const qs = state.questionStats[`${stageNum}-${q}`];
+        if (qs) sum += Number(qs.timeMs || 0);
+      }
+      return sum;
+    }
+    function getTotalTimeMs() {
+      let sum = 0;
+      for (let d = 1; d <= 5; d++) sum += getStageTimeMs(d);
+      return sum;
+    }
+    function ensureQuestionStat(stageNum, taskNum) {
+      const key = `${stageNum}-${taskNum}`;
+      if (!state.questionStats[key]) state.questionStats[key] = { wrong: 0, swap: 0, attempts: 0, solved: false, timeMs: 0 };
+      return state.questionStats[key];
+    }
+    function flushCurrentTaskTime(markSolved) {
+      if (!state.taskStartEpoch) return;
+      const d = state.stageIdx + 1, q = state.taskIdx + 1, qs = ensureQuestionStat(d, q), now = Date.now();
+      qs.timeMs += Math.max(0, now - state.taskStartEpoch);
+      if (markSolved) qs.solved = true;
+      state.taskStartEpoch = markSolved ? 0 : now;
+    }
+    function resetAllRunStats() {
+      state.stageStats = makeEmptyStageMap();
+      state.currentStageStats = { correct: 0, wrong: 0, swap: 0 };
+      state.questionStats = {};
+      state.passedStages = [];
+      state.lastFireCueKey = "";
+      state.startEpoch = Date.now();
+      state.startTimeTH = new Date(state.startEpoch).toLocaleString("th-TH");
+      state.sessionId = `${state.no}_${state.name}_${state.startEpoch}`;
+      state.status = "PLAYING";
+      state.taskStartEpoch = Date.now();
+    }
+
+    function spawnWaterBeamToCell(x, y, sourceEl) {
+      const target = document.getElementById(`cell-${x}-${y}`), fx = document.getElementById("fxLayer");
+      if (!target || !fx) return;
+      const tr = target.getBoundingClientRect(), sr = (sourceEl || document.getElementById("btnFire")).getBoundingClientRect();
+      const sx = sr.left + sr.width / 2, sy = sr.top + sr.height / 2, tx = tr.left + tr.width / 2, ty = tr.top + tr.height / 2;
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => {
+          const d = document.createElement("div");
+          d.className = "water-drop";
+          d.textContent = i % 2 === 0 ? "💧" : "💦";
+          d.style.left = `${sx + (i - 1.5) * 14}px`;
+          d.style.top = `${sy}px`;
+          fx.appendChild(d);
+          requestAnimationFrame(() => {
+            d.style.left = `${tx + (i - 1.5) * 10}px`;
+            d.style.top = `${ty + (i % 2 === 0 ? -8 : 8)}px`;
+            d.style.opacity = "0";
+            d.style.transform = "translate(-50%, -50%) scale(1.35)";
+          });
+          setTimeout(() => d.remove(), 520);
+        }, i * 70);
+      }
+      setTimeout(() => {
+        const ring = document.createElement("div");
+        ring.className = "splash-ring";
+        ring.style.left = `${tx}px`; ring.style.top = `${ty}px`;
+        fx.appendChild(ring);
+        setTimeout(() => ring.remove(), 600);
+      }, 320);
+    }
+
+    function panScene(dx, dy) {
+      hideFirePopover();
+      const sc = document.getElementById("scene");
+      if (sc) sc.scrollBy({ left: dx, top: dy, behavior: "smooth" });
+    }
+    function centerScene() {
+      hideFirePopover();
+      const sc = document.getElementById("scene"), origin = document.getElementById("cell-0-0");
+      if (sc && origin) origin.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+    }
+
+    function getAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function startBgm() {
+      stopBgm();
+      if (!bgmEnabled) return;
+      const phrase = [659.25, 987.77, 880, 659.25, 587.33, 783.99, 739.99, 587.33, 493.88, 659.25, 523.25, 587.33];
+      bgmTimer = setInterval(() => {
+        if (!bgmEnabled || document.hidden || document.getElementById("gameApp").style.display === "none") return;
+        const ctx = getAudio(), now = ctx.currentTime, f = phrase[beat % phrase.length];
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.032, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.38);
+        beat++;
+      }, 300);
+    }
+    function stopBgm() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
+    function toggleBgm() {
+      bgmEnabled = !bgmEnabled;
+      const b = document.getElementById("btnBgm");
+      b.textContent = bgmEnabled ? "🎼 เพลง: เปิด" : "🔇 เพลง: ปิด";
+      b.classList.toggle("music-on", bgmEnabled);
+      if (bgmEnabled) startBgm(); else stopBgm();
+    }
+
+    function playFireStormSound() {
+      try {
+        const ctx = getAudio(), now = ctx.currentTime;
+        const len = Math.floor(ctx.sampleRate * 1.15);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1);
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.value = 1.4;
+        filter.frequency.setValueAtTime(260, now);
+        filter.frequency.exponentialRampToValueAtTime(1150, now + 0.45);
+        filter.frequency.exponentialRampToValueAtTime(320, now + 1.1);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.24, now + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+
+        noise.connect(filter);
+        filter.connect(g);
+        g.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 1.16);
+      } catch (_) {}
+    }
+
+    function playLightSound() {
+      try {
+        const ctx = getAudio(), now = ctx.currentTime;
+        [196, 220, 261.63].forEach((freq, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain(), t = now + i * 0.085;
+          o.type = "triangle"; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.18);
+        });
+      } catch (_) {}
+    }
+    function playWrongSound() {
+      try {
+        const ctx = getAudio(), now = ctx.currentTime;
+        [0, 0.15].forEach((offset, idx) => {
+          const t = now + offset, o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sawtooth"; o.frequency.setValueAtTime(idx === 0 ? 220 : 165, t);
+          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.015); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.15);
+        });
+      } catch (_) {}
+    }
+    function playVictoryFanfare() {
+      try {
+        const ctx = getAudio(), now = ctx.currentTime;
+        [{ f: 523.25, t: 0, d: 0.16 }, { f: 659.25, t: 0.15, d: 0.16 }, { f: 783.99, t: 0.3, d: 0.16 }, { f: 1046.5, t: 0.45, d: 0.65 }].forEach(n => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "triangle"; o.frequency.setValueAtTime(n.f, now + n.t);
+          g.gain.setValueAtTime(0.001, now + n.t); g.gain.linearRampToValueAtTime(0.2, now + n.t + 0.025); g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          o.connect(g); g.connect(ctx.destination); o.start(now + n.t); o.stop(now + n.t + n.d + 0.03);
+        });
+      } catch (_) {}
+    }
+
+    let fwAnimId = null, fwParticles = [], fwBurstTimer = null;
+    function startFireworks() {
+      const canvas = document.getElementById("fireworksCanvas");
+      if (!canvas) return;
+      canvas.style.display = "block";
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      fwParticles = [];
+      const colors = ["#ffd15c", "#38bdf8", "#4ade80", "#f472b6", "#fb923c", "#ffffff"];
+      function burst() {
+        const cx = 80 + Math.random() * Math.max(100, canvas.width - 160);
+        const cy = 70 + Math.random() * Math.max(100, canvas.height * 0.5);
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 55; i++) {
+          const a = (Math.PI * 2 * i) / 55, sp = 2.5 + Math.random() * 5;
+          fwParticles.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.014, color, size: 3 });
+        }
+      }
+      burst(); burst();
+      clearInterval(fwBurstTimer); fwBurstTimer = setInterval(burst, 750);
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fwParticles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.life -= p.decay; ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); });
+        fwParticles = fwParticles.filter(p => p.life > 0);
+        fwAnimId = requestAnimationFrame(loop);
+      }
+      cancelAnimationFrame(fwAnimId); loop();
+    }
+    function stopFireworks() {
+      clearInterval(fwBurstTimer); cancelAnimationFrame(fwAnimId);
+      const c = document.getElementById("fireworksCanvas");
+      if (c) { c.getContext("2d").clearRect(0, 0, c.width, c.height); c.style.display = "none"; }
+    }
+
+    function insertAtCursor(inputId, tok) {
+      const inp = document.getElementById(inputId); if (!inp) return;
+      const s = inp.selectionStart ?? inp.value.length, e = inp.selectionEnd ?? inp.value.length;
+      inp.value = inp.value.slice(0, s) + tok + inp.value.slice(e); inp.focus();
+    }
+    function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function pickNonZero(min, max) {
+      const vals = []; for (let v = min; v <= max; v++) if (v !== 0) vals.push(v);
+      return vals.length ? vals[randInt(0, vals.length - 1)] : 0;
+    }
+
+    function generateStageTasks(def) {
+      const coords = [], used = new Set();
+      function pushUnique(x, y) { const k = `${x},${y}`; if (used.has(k) || coords.length >= def.count) return false; used.add(k); coords.push({ x, y }); return true; }
+      if (def.mustOrigin) pushUnique(0, 0);
+      let negCount = 0, gNeg = 0;
+      while (negCount < (def.minNegative || 0) && coords.length < def.count && gNeg++ < 200) {
+        const x = randInt(def.xMin, def.xMax), y = randInt(def.yMin, def.yMax);
+        if ((x < 0 || y < 0) && pushUnique(x, y)) negCount++;
+      }
+      for (let a = 0; a < (def.minAxis || 0) && coords.length < def.count; a++) {
+        if (a % 2 === 0) pushUnique(pickNonZero(def.xMin, def.xMax), 0);
+        else pushUnique(0, pickNonZero(def.yMin, def.yMax));
+      }
+      let g = 0; while (coords.length < def.count && g++ < 200) pushUnique(randInt(def.xMin, def.xMax), randInt(def.yMin, def.yMax));
+      const rest = def.mustOrigin ? coords.slice(1) : coords.slice();
+      for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+      const finalCoords = def.mustOrigin ? [coords[0], ...rest] : rest;
+      const desiredFire = Math.max(def.minFire || 0, Math.min(finalCoords.length - 1, Math.round(finalCoords.length * (def.fireRatio ?? 0.4))));
+      const eligible = finalCoords.map((pt, i) => ({ i, isOrigin: pt.x === 0 && pt.y === 0 })).filter(it => !it.isOrigin && it.i > 0);
+      for (let i = eligible.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [eligible[i], eligible[j]] = [eligible[j], eligible[i]]; }
+      const fireSet = new Set(eligible.slice(0, desiredFire).map(item => item.i));
+      return finalCoords.map(({ x, y }, i) => fireSet.has(i)
+        ? { type: "fire", x, y, prompt: "ไฟไหม้! แตะที่ไฟหรือพิมพ์ (x, y) ดับไฟ" }
+        : { type: "light", x, y, prompt: `เปิดไฟที่ อาคาร ${x} ชั้น ${y}` }
+      );
+    }
+
+    function buildPayload() {
+      return {
+        sessionId: state.sessionId, startTimeTH: state.startTimeTH, no: state.no, name: state.name,
+        passedStages: state.passedStages, status: state.status, stage: state.stageIdx + 1, score: state.score,
+        totals: sumAllStagesStats(), totalTimeMs: getTotalTimeMs(), stageStats: state.stageStats, questionStats: state.questionStats
+      };
+    }
+
+    async function syncPlayerRow(force = false) {
+      if (!DEFAULT_SHEET_URL || !state.name) return;
+      if (!force && state.status === "PLAYING" && !state.sessionId) return;
+      document.getElementById("syncStatus").textContent = "กำลังอัปเดตชีท...";
+      try {
+        await fetch(DEFAULT_SHEET_URL, {
+          method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(buildPayload())
+        });
+        state.lastSyncedAt = new Date().toLocaleTimeString("th-TH");
+        renderTask();
+      } catch (_) {
+        document.getElementById("syncStatus").textContent = "รอส่งชีทซ้ำ...";
+      }
+    }
+
+    function exportCSV() {
+      const tot = sumAllStagesStats(), qCols = [];
+      for (let d = 1; d <= 5; d++) for (let q = 1; q <= 5; q++) {
+        const qs = state.questionStats[`${d}-${q}`] || {};
+        qCols.push(`D${d}Q${q}_wrong=${qs.wrong || 0}`, `D${d}Q${q}_swap=${qs.swap || 0}`, `D${d}Q${q}_time=${formatMs(qs.timeMs || 0)}`);
+      }
+      const header = ["sessionId","startTimeTH","no","name","passedStages","score","correct","wrong","swap","totalTime",...qCols].join(",") + "\n";
+      const row = [state.sessionId,state.startTimeTH,state.no,state.name,state.passedStages.join("|"),state.score,tot.correct,tot.wrong,tot.swap,formatMs(getTotalTimeMs()),...qCols].map(v => `"${String(v).replace(/"/g,'""')}"`).join(",");
+      const blob = new Blob(["\uFEFF" + header + row], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `summary_${state.no || "player"}.csv`; a.click();
+    }
+
+    function applyTheme(def) {
+      const r = document.documentElement.style;
+      r.setProperty("--theme-roof-a", def.roofA); r.setProperty("--theme-roof-b", def.roofB);
+      r.setProperty("--theme-sky-a", def.skyA); r.setProperty("--theme-sky-b", def.skyB); r.setProperty("--theme-glow", def.glow);
+    }
+
+    function startClock() {
+      clearInterval(clockTimer);
+      clockTimer = setInterval(() => {
+        if (state.status !== "PLAYING" || !state.taskStartEpoch) return;
+        const liveTotal = getTotalTimeMs() + (Date.now() - state.taskStartEpoch);
+        const el = document.getElementById("timeVal");
+        if (el) el.textContent = formatMs(liveTotal);
+      }, 500);
+    }
+
+    function startGame() {
+      const name = document.getElementById("loginName").value.trim(), no = document.getElementById("loginNo").value.trim();
+      if (!name || !no) { alert("กรุณากรอกชื่อ–นามสกุล และเลขที่"); return; }
+      state.name = name; state.no = no;
+      state.score = 0; state.stageIdx = 0; state.unlockedStage = 0; state.taskIdx = 0;
+      state.stageLit = []; state.lastSyncedAt = "";
+      resetAllRunStats();
+      state.tasks = generateStageTasks(STAGE_DEFS[0]); applyTheme(STAGE_DEFS[0]);
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("gameApp").style.display = "grid";
+      document.getElementById("studentTag").textContent = `เลขที่ ${no} · ${name} · เริ่ม ${state.startTimeTH}`;
+      syncPlayerRow(true); startClock(); getAudio(); startBgm(); renderAll();
+      setTimeout(centerScene, 120);
+    }
+
+    function hideFirePopover() { document.getElementById("firePopover").classList.remove("show"); }
+    function openFirePopoverForCell(x, y) {
+      const cell = document.getElementById(`cell-${x}-${y}`), pop = document.getElementById("firePopover"), inp = document.getElementById("popFireInput");
+      if (!cell || !pop) return;
+      const r = cell.getBoundingClientRect();
+      pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 338, r.right + 8))}px`;
+      pop.style.top = `${Math.max(8, r.top - 160)}px`;
+      pop.classList.add("show"); inp.focus();
+    }
+
+    function showPraiseModal(stageNum) {
+      const st = state.currentStageStats, mistakes = st.wrong + st.swap;
+      let title = "Nice Try", sub = "ลองทบทวนแกน X และ Y อีกนิด", icon = "🌱";
+      if (mistakes === 0) { title = "Perfect"; sub = "ยอดเยี่ยมมาก ไม่มีจุดผิดเลย"; icon = "👑"; }
+      else if (mistakes <= 2) { title = "Good"; sub = "ทำดีมาก เก็บรายละเอียดเก่ง"; icon = "🌟"; }
+      document.getElementById("praiseIcon").textContent = icon;
+      document.getElementById("praiseTitle").textContent = title;
+      document.getElementById("praiseSub").textContent = `${sub} · ผ่านด่าน ${stageNum}`;
+      document.getElementById("praiseStats").textContent = `ถูก ${st.correct} · ผิด ${st.wrong} · สลับ ${st.swap} · เวลา ${formatMs(getStageTimeMs(stageNum))}`;
+      document.getElementById("praiseModal").classList.add("show");
+    }
+    function closePraiseModal() {
+      document.getElementById("praiseModal").classList.remove("show");
+      if (pendingStageAdvance) { const fn = pendingStageAdvance; pendingStageAdvance = null; fn(); }
+    }
+
+    function showVictoryModal() {
+      const tot = sumAllStagesStats();
+      document.getElementById("victoryMeta").textContent = `เลขที่ ${state.no} · ${state.name} · เริ่ม ${state.startTimeTH}`;
+      document.getElementById("vScore").textContent = state.score;
+      document.getElementById("vCorrect").textContent = tot.correct;
+      document.getElementById("vWrong").textContent = tot.wrong;
+      document.getElementById("vSwap").textContent = tot.swap;
+      document.getElementById("vTime").textContent = formatMs(getTotalTimeMs());
+      document.getElementById("vTableBody").innerHTML = [1, 2, 3, 4, 5].map(d => {
+        const st = state.stageStats[d];
+        return `<tr><td>ด่าน ${d}</td><td style="color:#4ade80;font-weight:800;">${st.correct}</td><td style="color:#f87171;font-weight:800;">${st.wrong}</td><td style="color:#fb923c;font-weight:800;">${st.swap}</td><td>${formatMs(getStageTimeMs(d))}</td></tr>`;
+      }).join("");
+      document.getElementById("vTableFoot").innerHTML = `<tr><td>รวมทั้งหมด</td><td>${tot.correct}</td><td>${tot.wrong}</td><td>${tot.swap}</td><td>${formatMs(getTotalTimeMs())}</td></tr>`;
+      document.getElementById("vTimestamp").textContent = `📸 แคปหน้าจอนี้เก็บไว้เป็นหลักฐาน · ติ๊กครบ 5 ด่านในชีทเรียบร้อย`;
+      document.getElementById("victoryModal").classList.add("show");
+      stopBgm(); playVictoryFanfare(); startFireworks();
+    }
+    function closeVictoryModal() { document.getElementById("victoryModal").classList.remove("show"); stopFireworks(); }
+
+    function setStatus(msg, cls = "") { const el = document.getElementById("statusText"); el.className = "status " + cls; el.textContent = msg; }
+    function currentStage() { return STAGE_DEFS[state.stageIdx]; }
+    function currentTask() { return state.tasks[state.taskIdx]; }
+
+    function renderStages() {
+      document.getElementById("stageBar").innerHTML = STAGE_DEFS.map((s, i) => {
+        const cls = i === state.stageIdx ? "current" : (i < state.unlockedStage ? "done" : "locked");
+        const icon = i > state.unlockedStage ? "🔒" : (i < state.unlockedStage ? "✅" : "🚩");
+        return `<div class="stage-pill ${cls}">${icon} ${s.name}</div>`;
+      }).join("");
+    }
+
+    function renderTask() {
+      const s = currentStage(), t = currentTask(), tot = sumAllStagesStats(), isFire = t && t.type === "fire";
+      document.getElementById("taskBadge").className = "badge " + (isFire ? "fire" : "light");
+      document.getElementById("taskBadge").textContent = isFire ? "🔥 ดับไฟ" : "💡 เปิดไฟ";
+      document.getElementById("fireControls").classList.toggle("show", isFire);
+      if (!isFire) hideFirePopover();
+      else {
+        const cueKey = `${state.stageIdx + 1}-${state.taskIdx + 1}-${t.x}-${t.y}`;
+        if (state.lastFireCueKey !== cueKey) {
+          state.lastFireCueKey = cueKey;
+          playFireStormSound();
+        }
+      }
+      document.getElementById("commandText").textContent = t ? t.prompt : "จบภารกิจ";
+      document.getElementById("scoreVal").textContent = state.score;
+      document.getElementById("taskProg").textContent = `${state.taskIdx + 1}/${s.count}`;
+      document.getElementById("sumCounts").textContent = `${tot.correct}/${tot.wrong}/${tot.swap}`;
+      document.getElementById("timeVal").textContent = formatMs(getTotalTimeMs());
+      document.getElementById("syncStatus").textContent = state.lastSyncedAt ? `อัปเดตชีท: ${state.lastSyncedAt}` : "อัปเดต 1 แถว/ผู้เล่น";
+    }
+
+    function axisValues(min, max) { const a = []; for (let v = min; v <= max; v++) a.push(v); return a; }
+
+    function renderPlane() {
+      const s = currentStage(), t = currentTask(), xs = axisValues(s.xMin, s.xMax), ys = axisValues(s.yMin, s.yMax).reverse();
+      const grid = document.getElementById("planeGrid");
+      grid.style.gridTemplateColumns = `repeat(${xs.length}, var(--cell-w))`; grid.innerHTML = "";
+      xs.forEach(x => { const cap = document.createElement("div"); cap.className = "roof-cap" + (x === 0 ? " clock" : ""); cap.innerHTML = `<div class="roof-tri"></div>`; grid.appendChild(cap); });
+      const litSet = new Set(state.stageLit);
+      ys.forEach(y => xs.forEach(x => {
+        const btn = document.createElement("button"), k = `${x},${y}`, isFire = t && t.type === "fire" && t.x === x && t.y === y;
+        btn.id = `cell-${x}-${y}`;
+        btn.className = `room ${y < 0 ? "basement" : ""} ${x === 0 ? "col-zero" : ""} ${y === 0 ? "row-zero" : ""} ${litSet.has(k) ? "lit" : ""} ${isFire ? "fire" : ""}`;
+        btn.innerHTML = isFire ? `<span class="fire-tag">💧 (x,y)</span><span class="fire-big-sub left">🔥</span><span class="fire-big">🔥</span><span class="fire-big-sub right">🔥</span>` : `<span class="bulb">💡</span>`;
+        btn.onclick = () => handleClickRoom(x, y);
+        grid.appendChild(btn);
+      }));
+      requestAnimationFrame(() => {
+        const layer = document.getElementById("axesLayer"); layer.innerHTML = "";
+        const wrapRect = document.getElementById("planeWrap").getBoundingClientRect(), origin = document.getElementById("cell-0-0");
+        if (!origin) return;
+        const oRect = origin.getBoundingClientRect(), ox = oRect.left - wrapRect.left + oRect.width / 2, oy = oRect.top - wrapRect.top + oRect.height / 2;
+        const topCell = document.getElementById(`cell-0-${ys[0]}`).getBoundingClientRect(), botCell = document.getElementById(`cell-0-${ys[ys.length - 1]}`).getBoundingClientRect();
+        const leftCell = document.getElementById(`cell-${xs[0]}-0`).getBoundingClientRect(), rightCell = document.getElementById(`cell-${xs[xs.length - 1]}-0`).getBoundingClientRect();
+        const yTop = topCell.top - wrapRect.top - 18, yBot = botCell.bottom - wrapRect.top + 14, xLeft = leftCell.left - wrapRect.left - 14, xRight = rightCell.right - wrapRect.left + 18;
+        const ay = document.createElement("div"); ay.className = "axis-line-y"; ay.style.left = `${ox}px`; ay.style.top = `${yTop}px`; ay.style.height = `${yBot - yTop}px`; layer.appendChild(ay);
+        const ny = document.createElement("div"); ny.className = "axis-name-y"; ny.textContent = "Y (ชั้น)"; ny.style.left = `${ox}px`; ny.style.top = `${yTop - 34}px`; layer.appendChild(ny);
+        const ax = document.createElement("div"); ax.className = "axis-line-x"; ax.style.top = `${oy}px`; ax.style.left = `${xLeft}px`; ax.style.width = `${xRight - xLeft}px`; layer.appendChild(ax);
+        const nx = document.createElement("div"); nx.className = "axis-name-x"; nx.textContent = "X (อาคาร)"; nx.style.left = `${xRight + 16}px`; nx.style.top = `${oy}px`; layer.appendChild(nx);
+        ys.forEach(y => { const c = document.getElementById(`cell-0-${y}`).getBoundingClientRect(), cy = c.top - wrapRect.top + c.height / 2; const tk = document.createElement("div"); tk.className = "tick-y"; tk.style.left = `${ox}px`; tk.style.top = `${cy}px`; layer.appendChild(tk); if (y !== 0) { const lb = document.createElement("div"); lb.className = "tick-label-y"; lb.textContent = y; lb.style.left = `${ox - 10}px`; lb.style.top = `${cy}px`; layer.appendChild(lb); } });
+        xs.forEach(x => { const c = document.getElementById(`cell-${x}-0`).getBoundingClientRect(), cx = c.left - wrapRect.left + c.width / 2; const tk = document.createElement("div"); tk.className = "tick-x"; tk.style.left = `${cx}px`; tk.style.top = `${oy}px`; layer.appendChild(tk); const lb = document.createElement("div"); lb.className = "tick-label-x"; lb.textContent = x; lb.style.left = `${x === 0 ? cx - 18 : cx}px`; lb.style.top = `${oy + 8}px`; layer.appendChild(lb); });
+      });
+    }
+
+    function advanceTask() {
+      const s = currentStage();
+      if (state.taskIdx + 1 < s.count) {
+        state.taskIdx++; state.taskStartEpoch = Date.now();
+        syncPlayerRow(false); renderAll(); return;
+      }
+      const clearedStageNum = state.stageIdx + 1;
+      if (!state.passedStages.includes(clearedStageNum)) state.passedStages.push(clearedStageNum);
+
+      if (state.stageIdx + 1 < STAGE_DEFS.length) {
+        syncPlayerRow(true);
+        pendingStageAdvance = () => {
+          state.stageIdx++; state.unlockedStage = Math.max(state.unlockedStage, state.stageIdx);
+          state.taskIdx = 0; state.stageLit = []; state.currentStageStats = { correct: 0, wrong: 0, swap: 0 };
+          state.taskStartEpoch = Date.now();
+          const def = STAGE_DEFS[state.stageIdx];
+          state.tasks = generateStageTasks(def); applyTheme(def);
+          setStatus(`เข้าสู่ ${def.name}`, "ok"); renderAll(); setTimeout(centerScene, 120);
+        };
+        showPraiseModal(clearedStageNum);
+      } else {
+        state.unlockedStage = STAGE_DEFS.length; state.status = "COMPLETED"; state.taskStartEpoch = 0;
+        renderStages(); syncPlayerRow(true);
+        setStatus("🎉 จบเกมครบ 5 ด่านแล้ว!", "ok");
+        showVictoryModal();
+      }
+    }
+
+    function handleClickRoom(x, y) {
+      const t = currentTask(); if (!t || isCasting || state.status === "COMPLETED") return;
+      const d = state.stageIdx + 1, q = state.taskIdx + 1, qs = ensureQuestionStat(d, q);
+      qs.attempts += 1;
+      if (t.type === "fire") {
+        if (x === t.x && y === t.y) openFirePopoverForCell(x, y);
+        else { playWrongSound(); setStatus("แตะที่ช่องไฟ 🔥 เพื่อพิมพ์ (x, y)", "warn"); }
+        return;
+      }
+      if (x === t.x && y === t.y) {
+        isCasting = true; flushCurrentTaskTime(true);
+        const k = `${x},${y}`; if (!state.stageLit.includes(k)) state.stageLit.push(k);
+        state.score += 20; state.stageStats[d].correct += 1; state.currentStageStats.correct += 1;
+        playLightSound();
+        const cell = document.getElementById(`cell-${x}-${y}`);
+        if (cell) { cell.classList.add("flickering", "lit"); }
+        setStatus("กำลังกระพริบเปิดไฟ... +20", "ok");
+        setTimeout(() => { isCasting = false; advanceTask(); }, 680);
+      } else if (x === t.y && y === t.x) {
+        state.score = Math.max(0, state.score - 5);
+        state.stageStats[d].wrong += 1; state.stageStats[d].swap += 1;
+        state.currentStageStats.wrong += 1; state.currentStageStats.swap += 1;
+        qs.wrong += 1; qs.swap += 1;
+        playWrongSound(); setStatus("สลับแกน X กับ Y!", "warn"); renderTask();
+      } else {
+        state.score = Math.max(0, state.score - 5);
+        state.stageStats[d].wrong += 1; state.currentStageStats.wrong += 1; qs.wrong += 1;
+        playWrongSound(); setStatus("ยังไม่ตรงจุด!", "err"); renderTask();
+      }
+    }
+
+    function submitFireFrom(inputId) {
+      const t = currentTask(); if (!t || t.type !== "fire" || isCasting || state.status === "COMPLETED") return;
+      const d = state.stageIdx + 1, q = state.taskIdx + 1, qs = ensureQuestionStat(d, q);
+      const inp = document.getElementById(inputId), m = inp.value.trim().match(/^\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)$/);
+      qs.attempts += 1;
+      if (!m) { playWrongSound(); setStatus("กรุณาพิมพ์ในรูป (x, y)", "warn"); return; }
+      const x = Number(m[1]), y = Number(m[2]);
+      if (x === t.x && y === t.y) {
+        isCasting = true; flushCurrentTaskTime(true);
+        const srcEl = inputId === "popFireInput" ? document.getElementById("firePopover") : document.getElementById("btnFire");
+        inp.value = ""; document.getElementById("fireInput").value = ""; document.getElementById("popFireInput").value = "";
+        hideFirePopover();
+        spawnWaterBeamToCell(x, y, srcEl);
+        const cell = document.getElementById(`cell-${x}-${y}`);
+        setTimeout(() => { if (cell) cell.classList.add("extinguishing"); }, 320);
+        state.score += 25; state.stageStats[d].correct += 1; state.currentStageStats.correct += 1;
+        playLightSound(); setStatus("💦 น้ำพุ่งดับไฟสำเร็จ! +25", "ok");
+        setTimeout(() => { isCasting = false; advanceTask(); }, 950);
+      } else if (x === t.y && y === t.x) {
+        state.score = Math.max(0, state.score - 5);
+        state.stageStats[d].wrong += 1; state.stageStats[d].swap += 1;
+        state.currentStageStats.wrong += 1; state.currentStageStats.swap += 1;
+        qs.wrong += 1; qs.swap += 1;
+        playWrongSound(); setStatus("สลับแกน X กับ Y!", "warn"); renderTask();
+      } else {
+        state.score = Math.max(0, state.score - 5);
+        state.stageStats[d].wrong += 1; state.currentStageStats.wrong += 1; qs.wrong += 1;
+        playWrongSound(); setStatus("ยิงพลาด!", "err"); renderTask();
+      }
+    }
+
+    function resetProgress(skipConfirm) {
+      if (!skipConfirm && !confirm("เริ่มใหม่ตั้งแต่ด่าน 1?")) return;
+      stopFireworks(); isCasting = false; pendingStageAdvance = null; hideFirePopover(); closePraiseModal();
+      state.score = 0; state.stageIdx = 0; state.unlockedStage = 0; state.taskIdx = 0; state.stageLit = [];
+      resetAllRunStats();
+      state.tasks = generateStageTasks(STAGE_DEFS[0]); applyTheme(STAGE_DEFS[0]);
+      document.getElementById("studentTag").textContent = `เลขที่ ${state.no} · ${state.name} · เริ่ม ${state.startTimeTH}`;
+      syncPlayerRow(true); startClock(); startBgm(); setStatus("เริ่มใหม่แล้ว", "ok"); renderAll();
+      setTimeout(centerScene, 120);
+    }
+
+    function renderAll() { renderStages(); renderTask(); renderPlane(); }
+    window.addEventListener("resize", () => { if (document.getElementById("gameApp").style.display === "none") return; hideFirePopover(); clearTimeout(resizeTimer); resizeTimer = setTimeout(renderPlane, 120); });
+    window.addEventListener("pagehide", () => {
+      if (!DEFAULT_SHEET_URL || !state.name) return;
+      try {
+        flushCurrentTaskTime(false);
+        const blob = new Blob([JSON.stringify(buildPayload())], { type: "text/plain;charset=utf-8" });
+        navigator.sendBeacon(DEFAULT_SHEET_URL, blob);
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>
