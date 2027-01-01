@@ -301,7 +301,7 @@
         <tbody id="vTableBody"></tbody>
         <tfoot id="vTableFoot"></tfoot>
       </table>
-      <div class="victory-hint" id="vTimestamp"></div>
+      <div class="victory-hint" id="vTimestamp">📸 แคปหน้าจอนี้เก็บไว้เป็นหลักฐาน · ติ๊กครบ 5 ด่านในชีทเรียบร้อย</div>
       <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
         <button class="gold" onclick="closeVictoryModal(); resetProgress(true);">🔄 เล่นใหม่อีกครั้ง</button>
         <button onclick="closeVictoryModal()">ปิดหน้าต่างสรุป</button>
@@ -380,24 +380,23 @@
   </div>
 
   <script>
-    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycbyNy-UUIk2_Vg0yAV-SXSTCLQ7ZoHusF4rXTCt0Sn25tCgOcYl7IK5qnKHgSY_zZ253/exec";
+    const DEFAULT_SHEET_URL = "https://script.google.com/macros/s/AKfycby91FMF5Rs56cbrxstKZjTcad8hRMd7NQ0M9oPGzCDeJJcVqFCY5JawqgYX10T5xcP2/exec";
 
     const STAGE_DEFS = [
-      { name: "ด่าน 1", roofA: "#7c3aed", roofB: "#2e1065", skyA: "#070b1f", skyB: "#24154d", glow: "rgba(168,85,247,0.22)", xMin: -2, xMax: 2, yMin: 0, yMax: 3, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: true, minAxis: 1, minNegative: 1 },
-      { name: "ด่าน 2", roofA: "#0284c7", roofB: "#0f172a", skyA: "#061126", skyB: "#143563", glow: "rgba(56,189,248,0.24)", xMin: -3, xMax: 3, yMin: 0, yMax: 4, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 1, minNegative: 2 },
-      { name: "ด่าน 3", roofA: "#059669", roofB: "#062c22", skyA: "#051714", skyB: "#0f3d32", glow: "rgba(52,211,153,0.24)", xMin: -4, xMax: 4, yMin: -2, yMax: 4, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3 },
-      { name: "ด่าน 4", roofA: "#d97706", roofB: "#3b1d0a", skyA: "#140d07", skyB: "#422712", glow: "rgba(251,191,36,0.26)", xMin: -5, xMax: 5, yMin: -3, yMax: 5, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3 },
-      { name: "ด่าน 5", roofA: "#db2777", roofB: "#1e1038", skyA: "#0a071c", skyB: "#391654", glow: "rgba(244,114,182,0.28)", xMin: -6, xMax: 6, yMin: -4, yMax: 5, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3 }
+      { name: "ด่าน 1", roofA: "#7c3aed", roofB: "#2e1065", skyA: "#070b1f", skyB: "#24154d", glow: "rgba(168,85,247,0.22)", xMin: -2, xMax: 2, yMin: 0, yMax: 3, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: true, minAxis: 1, minNegative: 1, pairPromptCount: 0 },
+      { name: "ด่าน 2", roofA: "#0284c7", roofB: "#0f172a", skyA: "#061126", skyB: "#143563", glow: "rgba(56,189,248,0.24)", xMin: -3, xMax: 3, yMin: 0, yMax: 4, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 1, minNegative: 2, pairPromptCount: 1 },
+      { name: "ด่าน 3", roofA: "#059669", roofB: "#062c22", skyA: "#051714", skyB: "#0f3d32", glow: "rgba(52,211,153,0.24)", xMin: -4, xMax: 4, yMin: -2, yMax: 4, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3, pairPromptCount: 2 },
+      { name: "ด่าน 4", roofA: "#d97706", roofB: "#3b1d0a", skyA: "#140d07", skyB: "#422712", glow: "rgba(251,191,36,0.26)", xMin: -5, xMax: 5, yMin: -3, yMax: 5, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3, pairPromptCount: 3 },
+      { name: "ด่าน 5", roofA: "#db2777", roofB: "#1e1038", skyA: "#0a071c", skyB: "#391654", glow: "rgba(244,114,182,0.28)", xMin: -6, xMax: 6, yMin: -4, yMax: 5, count: 5, fireRatio: 0.4, minFire: 2, mustOrigin: false, minAxis: 2, minNegative: 3, pairPromptCount: 3 }
     ];
 
     function makeEmptyStageMap() {
-      return {
-        1: { correct: 0, wrong: 0, swap: 0 },
-        2: { correct: 0, wrong: 0, swap: 0 },
-        3: { correct: 0, wrong: 0, swap: 0 },
-        4: { correct: 0, wrong: 0, swap: 0 },
-        5: { correct: 0, wrong: 0, swap: 0 }
-      };
+      const mk = () => ({
+        correct: 0, wrong: 0, swap: 0,
+        light: { count: 0, correct: 0, wrong: 0, swap: 0 },
+        fire:  { count: 0, correct: 0, wrong: 0, swap: 0 }
+      });
+      return { 1: mk(), 2: mk(), 3: mk(), 4: mk(), 5: mk() };
     }
 
     let state = {
@@ -668,10 +667,23 @@
       const eligible = finalCoords.map((pt, i) => ({ i, isOrigin: pt.x === 0 && pt.y === 0 })).filter(it => !it.isOrigin && it.i > 0);
       for (let i = eligible.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [eligible[i], eligible[j]] = [eligible[j], eligible[i]]; }
       const fireSet = new Set(eligible.slice(0, desiredFire).map(item => item.i));
-      return finalCoords.map(({ x, y }, i) => fireSet.has(i)
-        ? { type: "fire", x, y, prompt: "ไฟไหม้! แตะที่ไฟหรือพิมพ์ (x, y) ดับไฟ" }
-        : { type: "light", x, y, prompt: `เปิดไฟที่ อาคาร ${x} ชั้น ${y}` }
-      );
+
+      const lightIndices = finalCoords.map((_, i) => i).filter(i => !fireSet.has(i));
+      const pairCount = Math.min(def.pairPromptCount || 0, lightIndices.length);
+      const pairSet = new Set(lightIndices.slice(lightIndices.length - pairCount));
+
+      return finalCoords.map(({ x, y }, i) => {
+        if (fireSet.has(i)) {
+          return { type: "fire", x, y, prompt: "ไฟไหม้! แตะที่ไฟหรือพิมพ์ (x, y) ดับไฟ" };
+        }
+        const usePair = pairSet.has(i);
+        return {
+          type: "light",
+          mode: usePair ? "pair" : "text",
+          x, y,
+          prompt: usePair ? `เปิดไฟที่ตำแหน่ง (${x}, ${y})` : `เปิดไฟที่ อาคาร ${x} ชั้น ${y}`
+        };
+      });
     }
 
     function buildPayload() {
@@ -780,7 +792,6 @@
         return `<tr><td>ด่าน ${d}</td><td style="color:#4ade80;font-weight:800;">${st.correct}</td><td style="color:#f87171;font-weight:800;">${st.wrong}</td><td style="color:#fb923c;font-weight:800;">${st.swap}</td><td>${formatMs(getStageTimeMs(d))}</td></tr>`;
       }).join("");
       document.getElementById("vTableFoot").innerHTML = `<tr><td>รวมทั้งหมด</td><td>${tot.correct}</td><td>${tot.wrong}</td><td>${tot.swap}</td><td>${formatMs(getTotalTimeMs())}</td></tr>`;
-      document.getElementById("vTimestamp").textContent = `📸 แคปหน้าจอนี้เก็บไว้เป็นหลักฐาน · ติ๊กครบ 5 ด่านในชีทเรียบร้อย`;
       document.getElementById("victoryModal").classList.add("show");
       stopBgm(); playVictoryFanfare(); startFireworks();
     }
@@ -893,6 +904,7 @@
         isCasting = true; flushCurrentTaskTime(true);
         const k = `${x},${y}`; if (!state.stageLit.includes(k)) state.stageLit.push(k);
         state.score += 20; state.stageStats[d].correct += 1; state.currentStageStats.correct += 1;
+        state.stageStats[d].light.count += 1; state.stageStats[d].light.correct += 1;
         playLightSound();
         const cell = document.getElementById(`cell-${x}-${y}`);
         if (cell) { cell.classList.add("flickering", "lit"); }
@@ -902,11 +914,14 @@
         state.score = Math.max(0, state.score - 5);
         state.stageStats[d].wrong += 1; state.stageStats[d].swap += 1;
         state.currentStageStats.wrong += 1; state.currentStageStats.swap += 1;
+        state.stageStats[d].light.wrong += 1; state.stageStats[d].light.swap += 1;
         qs.wrong += 1; qs.swap += 1;
         playWrongSound(); setStatus("สลับแกน X กับ Y!", "warn"); renderTask();
       } else {
         state.score = Math.max(0, state.score - 5);
-        state.stageStats[d].wrong += 1; state.currentStageStats.wrong += 1; qs.wrong += 1;
+        state.stageStats[d].wrong += 1; state.currentStageStats.wrong += 1;
+        state.stageStats[d].light.wrong += 1;
+        qs.wrong += 1;
         playWrongSound(); setStatus("ยังไม่ตรงจุด!", "err"); renderTask();
       }
     }
@@ -927,17 +942,21 @@
         const cell = document.getElementById(`cell-${x}-${y}`);
         setTimeout(() => { if (cell) cell.classList.add("extinguishing"); }, 320);
         state.score += 25; state.stageStats[d].correct += 1; state.currentStageStats.correct += 1;
+        state.stageStats[d].fire.count += 1; state.stageStats[d].fire.correct += 1;
         playLightSound(); setStatus("💦 น้ำพุ่งดับไฟสำเร็จ! +25", "ok");
         setTimeout(() => { isCasting = false; advanceTask(); }, 950);
       } else if (x === t.y && y === t.x) {
         state.score = Math.max(0, state.score - 5);
         state.stageStats[d].wrong += 1; state.stageStats[d].swap += 1;
         state.currentStageStats.wrong += 1; state.currentStageStats.swap += 1;
+        state.stageStats[d].fire.wrong += 1; state.stageStats[d].fire.swap += 1;
         qs.wrong += 1; qs.swap += 1;
         playWrongSound(); setStatus("สลับแกน X กับ Y!", "warn"); renderTask();
       } else {
         state.score = Math.max(0, state.score - 5);
-        state.stageStats[d].wrong += 1; state.currentStageStats.wrong += 1; qs.wrong += 1;
+        state.stageStats[d].wrong += 1; state.currentStageStats.wrong += 1;
+        state.stageStats[d].fire.wrong += 1;
+        qs.wrong += 1;
         playWrongSound(); setStatus("ยิงพลาด!", "err"); renderTask();
       }
     }
